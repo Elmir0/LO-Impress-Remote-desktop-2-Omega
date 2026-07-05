@@ -1,0 +1,34 @@
+# Build directories
+build/
+build-*/
+*/build/
+
+# Qt Creator
+*.pro.user
+CMakeLists.txt.user
+*.autosave
+
+# Compiled objects
+*.o
+*.so
+*.a
+moc_*
+qrc_*
+ui_*
+
+# Executables
+*.app
+*.exe
+
+# System
+.DS_Store
+Thumbs.db
+
+# Backup files
+*~
+*.bak
+
+# Qt Creator cache
+.qtc/
+.qtc_clangd/
+.cmake/
