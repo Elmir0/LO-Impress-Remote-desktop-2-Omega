@@ -8,6 +8,8 @@
 #include "commandstransmitter.h"
 #include "communicationservice.h"
 #include "pairingprovider.h"
+#include <QTimer>
+#include "serverdiscoverer.h"
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
@@ -19,6 +21,7 @@ class MainWindow : public QMainWindow
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
+
 
 private slots:
     //  ОСНОВНЫЕ КОМАНДЫ ДЛЯ КНОПОК:
@@ -49,8 +52,8 @@ private slots:
     void on_pushButton_clicked();
     void on_toggleSearchButton_clicked();
     void on_connectButton_3_clicked();
-
-
+    void on_slideshouButton_clicked(bool checked);
+    void onServerFound(const QString &name, const QString &ip, quint16 port);
 
 private:
     Ui::MainWindow *ui;
@@ -66,6 +69,9 @@ private:
     slideshow* m_slideShow;
     bool laserEnabled=false;
     void resetLaserButtonState();  // Сброс состояния указки
+    QTimer*autoStartTimer;
+    serverdiscoverer *m_discoverer;
+    bool m_isSearching; // Флаг для отслеживания состояния поиска
 
 protected:
      void keyPressEvent(QKeyEvent *event) override;

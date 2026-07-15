@@ -502,48 +502,6 @@ QPushButton:disabled {
          </property>
         </widget>
        </widget>
-       <widget class="QLabel" name="logoTitle_4">
-        <property name="geometry">
-         <rect>
-          <x>60</x>
-          <y>850</y>
-          <width>181</width>
-          <height>21</height>
-         </rect>
-        </property>
-        <property name="font">
-         <font>
-          <pointsize>11</pointsize>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">color:white</string>
-        </property>
-        <property name="text">
-         <string>Эльмир Аббасов</string>
-        </property>
-       </widget>
-       <widget class="QLabel" name="logoTitle_5">
-        <property name="geometry">
-         <rect>
-          <x>60</x>
-          <y>870</y>
-          <width>181</width>
-          <height>21</height>
-         </rect>
-        </property>
-        <property name="font">
-         <font>
-          <pointsize>9</pointsize>
-         </font>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">color:white</string>
-        </property>
-        <property name="text">
-         <string>Докладчик</string>
-        </property>
-       </widget>
        <widget class="QGroupBox" name="groupBox">
         <property name="geometry">
          <rect>
@@ -561,7 +519,7 @@ QPushButton:disabled {
           <rect>
            <x>10</x>
            <y>10</y>
-           <width>231</width>
+           <width>221</width>
            <height>101</height>
           </rect>
          </property>
@@ -596,7 +554,7 @@ QPushButton:disabled {
          <string>Подключиться</string>
         </property>
        </widget>
-       <widget class="QPushButton" name="on_toggleSearchButton_clicked">
+       <widget class="QPushButton" name="toggleSearchButton">
         <property name="geometry">
          <rect>
           <x>0</x>
@@ -623,6 +581,115 @@ QPushButton:disabled {
         </property>
         <property name="text">
          <string>Найти серверы в сети 🔽</string>
+        </property>
+       </widget>
+       <widget class="QPushButton" name="slideshouButton">
+        <property name="geometry">
+         <rect>
+          <x>10</x>
+          <y>780</y>
+          <width>100</width>
+          <height>31</height>
+         </rect>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">/* Кнопка в обычном состоянии */
+QPushButton { 
+    background-color: #4CAF50; 
+    color: white; 
+    border-radius: 4px;
+    padding: 5px;
+} 
+
+/* Кнопка, когда она нажата/активирована */
+QPushButton:checked { 
+    background-color: #f44336; 
+    color: white; 
+}
+</string>
+        </property>
+        <property name="text">
+         <string>Слайд-шоу</string>
+        </property>
+        <property name="checkable">
+         <bool>true</bool>
+        </property>
+       </widget>
+       <widget class="QDoubleSpinBox" name="doubleSpinBox">
+        <property name="geometry">
+         <rect>
+          <x>140</x>
+          <y>780</y>
+          <width>81</width>
+          <height>31</height>
+         </rect>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">/* Ваш базовый стиль без изменений */
+QDoubleSpinBox {
+    background-color: #FFFFFF; 
+    border: 1px solid #A0A0A0; 
+    border-radius: 4px; 
+    padding: 2px;
+    padding-right: 16px; /* ВАЖНО: резервируем место справа, чтобы текст не залезал на стрелочки */
+    selection-background-color: #3B86FF; 
+}
+
+/* Возвращаем и настраиваем верхнюю кнопку */
+QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 16px;
+    border-left: 1px solid #A0A0A0; /* Отделяем кнопочку от белого поля */
+    border-bottom: 1px solid #A0A0A0; /* Разделяем верхнюю и нижнюю стрелки */
+    background-color: #F0F0F0; /* Стандартный серый цвет для кнопок */
+    border-top-right-radius: 4px; /* Чтобы серая кнопка не вылезала за скругление рамки */
+}
+
+/* Заставляем Qt нарисовать стандартную стрелочку вверх */
+QDoubleSpinBox::up-arrow {
+    image: url(:/qt-project.org/styles/commonstyle/images/up-16.png);
+    width: 8px;
+    height: 8px;
+}
+
+/* Возвращаем и настраиваем нижнюю кнопку */
+QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 16px;
+    border-left: 1px solid #A0A0A0;
+    background-color: #F0F0F0;
+    border-bottom-right-radius: 4px;
+}
+
+/* Заставляем Qt нарисовать стандартную стрелочку вниз */
+QDoubleSpinBox::down-arrow {
+    image: url(:/qt-project.org/styles/commonstyle/images/down-16.png);
+    width: 8px;
+    height: 8px;
+}
+</string>
+        </property>
+        <property name="specialValueText">
+         <string/>
+        </property>
+        <property name="keyboardTracking">
+         <bool>true</bool>
+        </property>
+        <property name="decimals">
+         <number>0</number>
+        </property>
+        <property name="minimum">
+         <double>1.000000000000000</double>
+        </property>
+        <property name="maximum">
+         <double>10.000000000000000</double>
         </property>
        </widget>
       </widget>

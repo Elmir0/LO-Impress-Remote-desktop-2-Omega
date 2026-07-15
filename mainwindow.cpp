@@ -17,9 +17,39 @@ MainWindow::MainWindow(QWidget *parent)
     , m_communicationService(nullptr)
     , m_commands(nullptr),
      m_errorMessageCount(0)//инициализирую
-    , m_slideShow(nullptr)
+    , m_slideShow(nullptr),
+    m_discoverer(nullptr),
+    m_isSearching(false)
 {
     ui->setupUi(this);
+    ui->groupBox->setVisible(false);
+    m_discoverer = new serverdiscoverer(this);
+    // Связываем сигнал от класса поиска с нашим слотом
+    connect(m_discoverer, &serverdiscoverer::serverFound,
+            this, &MainWindow::onServerFound);
+    ui->slideshouButton->setStyleSheet(
+        "QPushButton { background-color: #4CAF50; color: white; border-radius: 4px; padding: 5px; }"
+        "QPushButton:checked { background-color: #f44336; color: white; }"
+        );
+
+    autoStartTimer = new QTimer(this);
+    connect(autoStartTimer, &QTimer::timeout, this, [this](){
+        if (!m_slideShow) return;
+
+        int current = m_slideShow->getCurrentSlideIndex();
+        int total   = m_slideShow->getSlidesCount();
+
+        // Если уже на последнем слайде — останавливаем шоу
+        if (total > 0 && current >= total - 1) {
+            autoStartTimer->stop();
+            QMessageBox::information(this,"Слайд-шоу","Спасибо за внимание");
+            ui->slideshouButton->setChecked(false);
+            ui->slideshouButton->setText("Слайд-шоу");
+            return;
+        }
+
+        ui->nextSlideButton->click();
+    });
     ui->groupBox->setVisible(false);
 
     // Подгоняем размер окна под компактный вид
@@ -75,6 +105,7 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::onSlidePreviewReceived);
     connect(m_communicationService, &CommunicationService::slideNotesReceived,
             this, &MainWindow::onSlideNotesReceived);
+    connect(ui->slideshouButton,&QPushButton::clicked,this, &MainWindow::on_slideshouButton_clicked);
 
 
     updateUIState(false);
@@ -116,7 +147,6 @@ void MainWindow::setupConnections()
 void MainWindow::on_connectButton_clicked()
 {
     qDebug() << "\n=== НАЖАТА КНОПКА 'ПОДКЛЮЧИТЬ' ===";
-
     QString ipAddress = ui->ipAddressInput->text().trimmed();
     if (ipAddress.isEmpty()) {
         QMessageBox::warning(this, "Ошибка", "Введите IP адрес компьютера");
@@ -154,6 +184,8 @@ void MainWindow::on_connectButton_clicked()
         ui->connectionStatusLabel->setText("Статус: Ошибка подключения");
         updateUIState(false);
     }
+    ui->connectButton->setEnabled(false); // ← добавь эту строку
+
 }
 
 //  МЕТОД ДЛЯ ОБРАБОТКИ PIN КОДА
@@ -197,11 +229,11 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Right) {
         // Действие для стрелки Вправо
-        ui->nextSlideButton->animateClick();
+        ui->nextSlideButton->click();
     }
     else if (event->key() == Qt::Key_Left) {
         // Действие для стрелки Влево
-        ui->prevSlideButton_2->animateClick();
+        ui->prevSlideButton_2->click();
     }
     else {
         QMainWindow::keyPressEvent(event);
@@ -244,7 +276,7 @@ void MainWindow::on_disconnectButton_clicked()
 void MainWindow::on_prevSlideButton_2_clicked()
 {
     if (m_communicationService) {
-        ui->prevSlideButton_2->setEnabled(false);
+//        ui->prevSlideButton_2->setEnabled(false);
         m_communicationService->previousSlide();
         QTimer::singleShot(500, this, [this]() {
             if (m_commands) ui->prevSlideButton_2->setEnabled(true);
@@ -256,7 +288,7 @@ void MainWindow::on_prevSlideButton_2_clicked()
 void MainWindow::on_nextSlideButton_clicked()
 {
     if (m_communicationService) {
-        ui->nextSlideButton->setEnabled(false);
+//        ui->nextSlideButton->setEnabled(false);
         m_communicationService->nextSlide();
         QTimer::singleShot(500, this, [this]() {
             if (m_commands) ui->nextSlideButton->setEnabled(true);
@@ -524,31 +556,54 @@ void MainWindow::resetLaserButtonState()
             "QPushButton { background-color: #4CAF50; color: white; }");
     }
 }
+void MainWindow::on_connectButton_3_clicked()
+{
+    qDebug() << "=== on_connectButton_3_clicked вызван ===";
+
+    QListWidgetItem *selectedItem = ui->listWidget->currentItem();
+    if (!selectedItem) {
+        QMessageBox::warning(this, "Подключение", "Выберите сервер из списка!");
+        return;
+    }
+
+    QString ip = selectedItem->data(Qt::UserRole).toString();
+    qDebug() << "IP из списка:" << ip;
+
+    ui->ipAddressInput->setText(ip);
+    on_connectButton_clicked();
+}
+
+void MainWindow::onServerFound(const QString &name, const QString &ip, quint16 port)
+{
+    QString displayText = QString("%1 (%2)").arg(name, ip);
+    QListWidgetItem *item = new QListWidgetItem(displayText, ui->listWidget);
+
+    item->setData(Qt::UserRole, ip);
+    item->setData(Qt::UserRole + 1, port);
+}
 void MainWindow::on_toggleSearchButton_clicked()
 {
-    // Обращаемся к объекту по его имени из ui
     bool nowVisible = ui->groupBox->isVisible();
     ui->groupBox->setVisible(!nowVisible);
 
-    // Используем правильное имя объекта для изменения текста
     if (!nowVisible) {
-        ui->on_toggleSearchButton_clicked->setText("Скрыть поиск серверов 🔼");
-        qDebug() << "ℹ️ Панель поиска открыта.";
+        ui->listWidget->clear(); // очищаем старый список
+        m_discoverer->startSearching();
     } else {
-        ui->on_toggleSearchButton_clicked->setText("Найти серверы в сети 🔽");
-        qDebug() << "ℹ️ Панель поиска скрыта.";
+        m_discoverer->stopSearching();
+    }
+}
+void MainWindow::on_slideshouButton_clicked(bool checked)
+{
+    if (checked) {
+        ui->slideshouButton->setText("Отключить");
+        autoStartTimer->start(ui->doubleSpinBox->value() * 1000);
+    } else {
+        ui->slideshouButton->setText("Слайд-шоу");
+        autoStartTimer->stop();
     }
 
-    this->setMinimumWidth(400);
-    this->adjustSize();
-}
 
-void MainWindow::on_connectButton_3_clicked()
-{
-    // Метод для кнопки, которая раньше была для списка
-    qDebug() << "⚠️ Список серверов пуст. Используйте поле ввода IP выше.";
-    QMessageBox::information(this, "Подключение",
-                             "Пожалуйста, введите IP-адрес вручную.");
 }
 
 
