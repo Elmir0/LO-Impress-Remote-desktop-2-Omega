@@ -33,6 +33,8 @@ set(PROJECT_SOURCES
            messagesreceiver.cpp
            slideshow.h
            slideshow.cpp
+           voicecontroller.h
+           voicecontroller.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -66,6 +68,9 @@ else()
         )
     endif()
 endif()
+
+# Папка с голосовым модулем (voice_control.py и модель Vosk)
+target_compile_definitions(VKR PRIVATE VOICE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/voice")
 
 target_link_libraries(VKR PRIVATE
     Qt${QT_VERSION_MAJOR}::Core

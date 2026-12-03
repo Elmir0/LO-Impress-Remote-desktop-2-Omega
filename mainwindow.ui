@@ -692,6 +692,56 @@ QDoubleSpinBox::down-arrow {
          <double>10.000000000000000</double>
         </property>
        </widget>
+       <widget class="QPushButton" name="voiceButton">
+        <property name="geometry">
+         <rect>
+          <x>10</x>
+          <y>830</y>
+          <width>211</width>
+          <height>36</height>
+         </rect>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QPushButton {
+    background-color: #4CAF50;
+    color: white;
+    border-radius: 4px;
+    padding: 5px;
+}
+QPushButton:checked {
+    background-color: #f44336;
+    color: white;
+}</string>
+        </property>
+        <property name="text">
+         <string>🎤 Голосовое управление</string>
+        </property>
+        <property name="checkable">
+         <bool>true</bool>
+        </property>
+       </widget>
+       <widget class="QLabel" name="voiceStatusLabel">
+        <property name="geometry">
+         <rect>
+          <x>10</x>
+          <y>870</y>
+          <width>231</width>
+          <height>60</height>
+         </rect>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">color: #ecf0f1; padding: 0px; border: none;</string>
+        </property>
+        <property name="text">
+         <string>Голос: выключен</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
       </widget>
       <widget class="QWidget" name="notesWidget" native="true">
        <property name="geometry">

@@ -9,6 +9,8 @@
 #include <QShortcut>
 #include <QMouseEvent>
 #include <QEvent>
+#include <QSignalBlocker>
+#include <QRegularExpression>
 
 //gggg
 MainWindow::MainWindow(QWidget *parent)
@@ -19,7 +21,8 @@ MainWindow::MainWindow(QWidget *parent)
      m_errorMessageCount(0)//инициализирую
     , m_slideShow(nullptr),
     m_discoverer(nullptr),
-    m_isSearching(false)
+    m_isSearching(false),
+    m_voice(nullptr)
 {
     ui->setupUi(this);
     ui->groupBox->setVisible(false);
@@ -105,7 +108,35 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::onSlidePreviewReceived);
     connect(m_communicationService, &CommunicationService::slideNotesReceived,
             this, &MainWindow::onSlideNotesReceived);
-    connect(ui->slideshouButton,&QPushButton::clicked,this, &MainWindow::on_slideshouButton_clicked);
+    // slideshouButton уже подключена автоматически по имени слота on_slideshouButton_clicked,
+    // повторный connect вызывал слот дважды.
+
+    // ГОЛОСОВОЕ УПРАВЛЕНИЕ
+    m_voice = new VoiceController(this);
+    connect(ui->voiceButton, &QPushButton::toggled, this, &MainWindow::onVoiceButtonToggled);
+    connect(m_voice, &VoiceController::ready, this, [this]() {
+        ui->voiceStatusLabel->setText("Голос: слушаю...\nСкажите «следующий слайд»");
+    });
+    connect(m_voice, &VoiceController::statusMessage, this, [this](const QString &msg) {
+        ui->voiceStatusLabel->setText("Голос: " + msg);
+    });
+    connect(m_voice, &VoiceController::phraseHeard, this, [this](const QString &text, double conf) {
+        ui->voiceStatusLabel->setText(QString("Услышано: «%1» (%2%)")
+                                          .arg(text).arg(qRound(conf * 100)));
+    });
+    connect(m_voice, &VoiceController::commandRecognized, this, &MainWindow::executeVoiceCommand);
+    connect(m_voice, &VoiceController::errorOccurred, this, [this](const QString &msg) {
+        ui->voiceStatusLabel->setText("Голос: ошибка");
+        QMessageBox::warning(this, "Голосовое управление", msg);
+    });
+    connect(m_voice, &VoiceController::stopped, this, [this]() {
+        // процесс завершился сам (ошибка) — отжимаем кнопку
+        QSignalBlocker blocker(ui->voiceButton);
+        ui->voiceButton->setChecked(false);
+        ui->voiceButton->setText("🎤 Голосовое управление");
+        if (!ui->voiceStatusLabel->text().contains("ошибка"))
+            ui->voiceStatusLabel->setText("Голос: выключен");
+    });
 
 
     updateUIState(false);
@@ -113,6 +144,12 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    // Останавливаем Python-процесс до удаления интерфейса:
+    // иначе сигнал stopped() обратился бы к уже удалённому ui.
+    if (m_voice) {
+        m_voice->disconnect(this);
+        m_voice->stop();
+    }
     delete ui;
     if (m_communicationService) {
         delete m_communicationService;
@@ -607,3 +644,61 @@ void MainWindow::on_slideshouButton_clicked(bool checked)
 }
 
 
+
+
+// ===================== ГОЛОСОВОЕ УПРАВЛЕНИЕ =====================
+
+void MainWindow::onVoiceButtonToggled(bool checked)
+{
+    if (checked) {
+        ui->voiceButton->setText("🎤 Выключить голос");
+        m_voice->start();
+    } else {
+        m_voice->stop();
+    }
+}
+
+void MainWindow::executeVoiceCommand(const QString &command)
+{
+    if (!m_commands) {
+        ui->voiceStatusLabel->setText("Команда «" + command + "» не выполнена:\nнет подключения");
+        return;
+    }
+
+    QString description;
+    if (command == "NEXT") {
+        ui->nextSlideButton->click();
+        description = "следующий слайд";
+    } else if (command == "PREV") {
+        ui->prevSlideButton_2->click();
+        description = "предыдущий слайд";
+    } else if (command == "FIRST") {
+        m_commands->setCurrentSlide(0);
+        description = "первый слайд";
+    } else if (command == "LAST") {
+        int total = m_slideShow ? m_slideShow->getSlidesCount() : 0;
+        if (total <= 0) {
+            ui->voiceStatusLabel->setText("Голос: число слайдов пока неизвестно");
+            return;
+        }
+        m_commands->setCurrentSlide(total - 1);
+        description = "последний слайд";
+    } else if (command == "START") {
+        on_startPresentationButton_clicked();
+        description = "старт презентации";
+    } else if (command == "STOP") {
+        on_stopPresentationButton_clicked();
+        description = "стоп презентации";
+    } else if (command == "BLANK") {
+        m_commands->setUpBlankScreen();
+        description = "пустой экран";
+    } else if (command == "RESUME") {
+        m_commands->resumePresentation();
+        description = "продолжить показ";
+    } else {
+        qDebug() << "Неизвестная голосовая команда:" << command;
+        return;
+    }
+
+    ui->voiceStatusLabel->setText("✔ Команда: " + description);
+}

@@ -10,6 +10,7 @@
 #include "pairingprovider.h"
 #include <QTimer>
 #include "serverdiscoverer.h"
+#include "voicecontroller.h"
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
@@ -55,6 +56,10 @@ private slots:
     void on_slideshouButton_clicked(bool checked);
     void onServerFound(const QString &name, const QString &ip, quint16 port);
 
+    // Голосовое управление
+    void onVoiceButtonToggled(bool checked);
+    void executeVoiceCommand(const QString &command);
+
 private:
     Ui::MainWindow *ui;
 
@@ -72,6 +77,7 @@ private:
     QTimer*autoStartTimer;
     serverdiscoverer *m_discoverer;
     bool m_isSearching; // Флаг для отслеживания состояния поиска
+    VoiceController *m_voice; // голосовое управление (Python + Vosk)
 
 protected:
      void keyPressEvent(QKeyEvent *event) override;

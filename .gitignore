@@ -32,3 +32,8 @@ Thumbs.db
 .qtc/
 .qtc_clangd/
 .cmake/
+
+# Voice module: local Python env and Vosk model (download separately, see voice/README.md)
+voice/.venv/
+voice/vosk-model-*/
+__pycache__/
