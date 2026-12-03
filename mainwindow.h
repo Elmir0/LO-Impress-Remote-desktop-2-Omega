@@ -82,6 +82,7 @@ private:
 protected:
      void keyPressEvent(QKeyEvent *event) override;
     bool eventFilter(QObject *obj, QEvent *event) override;
+    QRect slideImageRect() const;  // область картинки слайда в mainSlideLabel
 };
 
 #endif // MAINWINDOW_H

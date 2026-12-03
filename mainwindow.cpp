@@ -11,6 +11,7 @@
 #include <QEvent>
 #include <QSignalBlocker>
 #include <QRegularExpression>
+#include <QStyle>
 
 //gggg
 MainWindow::MainWindow(QWidget *parent)
@@ -563,11 +564,13 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
 
             ui->labelCordinat->setText(QString("X: %1, Y: %2").arg(x).arg(y));
 
-            // ✅ НОРМАЛИЗУЕМ КООРДИНАТЫ (0-1) и ОТПРАВЛЯЕМ
-            QSize size = ui->mainSlideLabel->size();
-            if (size.width() > 0 && size.height() > 0) {
-                float normX = (float)x / size.width();
-                float normY = (float)y / size.height();
+            // НОРМАЛИЗУЕМ КООРДИНАТЫ (0-1) ОТНОСИТЕЛЬНО ИЗОБРАЖЕНИЯ СЛАЙДА.
+            // Картинка вписана в поле с сохранением пропорций и выровнена по центру,
+            // поэтому по краям есть пустые поля — их нужно вычесть.
+            const QRect imageRect = slideImageRect();
+            if (imageRect.isValid() && imageRect.contains(mouseEvent->pos())) {
+                float normX = float(x - imageRect.x()) / imageRect.width();
+                float normY = float(y - imageRect.y()) / imageRect.height();
                 m_commands->movePointer(normX, normY);  // ← отправка в LibreOffice
             }
             return true;
@@ -580,6 +583,19 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
         }
     }
     return QMainWindow::eventFilter(obj, event);
+}
+
+// Прямоугольник, который занимает изображение слайда внутри mainSlideLabel.
+QRect MainWindow::slideImageRect() const
+{
+    const QPixmap pixmap = ui->mainSlideLabel->pixmap();
+    if (pixmap.isNull())
+        return QRect();
+    const QSize imageSize = pixmap.deviceIndependentSize().toSize();
+    return QStyle::alignedRect(ui->mainSlideLabel->layoutDirection(),
+                               ui->mainSlideLabel->alignment(),
+                               imageSize,
+                               ui->mainSlideLabel->contentsRect());
 }
 
 void MainWindow::resetLaserButtonState()
