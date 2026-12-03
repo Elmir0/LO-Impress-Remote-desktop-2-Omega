@@ -240,10 +240,16 @@ void MainWindow::onPinValidationRequired(const QString& pin)
     qDebug() << "\n=== ПОЛУЧЕН PIN ===";
     qDebug() << "PIN:" << pin;
 
-    QMessageBox::information(this,
-                             "Подтверждение подключения",
-                             QString("Устройство: VKR Desktop\n\nPIN код: %1\n\nВведите этот код в LibreOffice Impress")
-                                 .arg(pin));
+    // PIN показываем крупно: докладчик переписывает его в LibreOffice
+    QMessageBox box(QMessageBox::Information, "Подтверждение подключения",
+                    QString("<p>Устройство: <b>%1</b></p>"
+                            "<p>Введите этот PIN-код в LibreOffice Impress:</p>"
+                            "<p align='center' style='font-size:32px; font-weight:bold; "
+                            "letter-spacing:6px; color:#f1c40f;'>%2</p>")
+                        .arg(PairingProvider::getPairingDeviceName().toHtmlEscaped(), pin),
+                    QMessageBox::Ok, this);
+    box.setTextFormat(Qt::RichText);
+    box.exec();
 
     ui->currentSlideLabel->setText("Ожидаю подтверждения...");
     ui->connectionStatusLabel->setText("Статус: Введите PIN в LibreOffice");
@@ -268,9 +274,9 @@ void MainWindow::onPairingSuccessful()
     QMessageBox::information(this, "Успех",
                              " Подключение установлено!\n\n"
                              "Теперь вы можете управлять презентацией:\n"
-                             "• Кнопки 'Вперед' и 'Назад' для переключения слайдов\n"
-                             "• 'Старт презентации' для начала показа\n"
-                             "• 'Пустой экран' для паузы");
+                             "• «Вперёд» и «Назад» (или стрелки ← →) — переключение слайдов\n"
+                             "• «Начать показ» — запуск демонстрации\n"
+                             "• «Чёрный экран» — пауза, «Вернуть показ» — продолжить");
 }
 void MainWindow::keyPressEvent(QKeyEvent *event)
 {

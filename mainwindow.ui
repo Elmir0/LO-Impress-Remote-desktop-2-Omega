@@ -23,6 +23,9 @@
    <string notr="true">QMainWindow, QWidget#centralwidget { background: #1e1f24; }
 QWidget { color: #e6e6e6; font-size: 13px; }
 QLabel { background: transparent; }
+QDialog, QMessageBox { background: #26272d; }
+QMessageBox QLabel { color: #e6e6e6; font-size: 13px; }
+QMessageBox QPushButton { min-width: 80px; }
 QToolTip { background: #33353d; color: #e6e6e6; border: 1px solid #44464f; }
 
 QFrame#topBar, QFrame#controlBar, QFrame#connectionPanel, QFrame#sidePanel {
