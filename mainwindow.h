@@ -9,6 +9,7 @@
 #include "communicationservice.h"
 #include "pairingprovider.h"
 #include <QTimer>
+#include <QElapsedTimer>
 #include "serverdiscoverer.h"
 #include "voicecontroller.h"
 QT_BEGIN_NAMESPACE
@@ -59,6 +60,10 @@ private slots:
     void on_gotoSlideButton_clicked();
     void on_resumePresentationButton_clicked();
 
+    // Пульт докладчика
+    void on_settingsButton_toggled(bool checked);
+    void updateClock();
+
     // Голосовое управление
     void onVoiceButtonToggled(bool checked);
     void executeVoiceCommand(const QString &command);
@@ -81,9 +86,13 @@ private:
     serverdiscoverer *m_discoverer;
     bool m_isSearching; // Флаг для отслеживания состояния поиска
     VoiceController *m_voice; // голосовое управление (Python + Vosk)
+    QTimer *m_clockTimer = nullptr;  // обновляет часы показа раз в секунду
+    QElapsedTimer m_showClock;       // время с начала показа
+    void updateNextSlidePreview(int currentSlide);
 
 protected:
      void keyPressEvent(QKeyEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     bool eventFilter(QObject *obj, QEvent *event) override;
     QRect slideImageRect() const;  // область картинки слайда в mainSlideLabel
 };

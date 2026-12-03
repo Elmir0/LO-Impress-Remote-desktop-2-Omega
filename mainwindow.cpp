@@ -12,6 +12,15 @@
 #include <QSignalBlocker>
 #include <QRegularExpression>
 #include <QStyle>
+#include <QResizeEvent>
+
+// Включает/выключает «активный» вид кнопки (красная подсветка из общей темы в mainwindow.ui)
+static void setButtonActive(QWidget *button, bool active)
+{
+    button->setProperty("active", active);
+    button->style()->unpolish(button);
+    button->style()->polish(button);
+}
 
 //gggg
 MainWindow::MainWindow(QWidget *parent)
@@ -31,10 +40,9 @@ MainWindow::MainWindow(QWidget *parent)
     // Связываем сигнал от класса поиска с нашим слотом
     connect(m_discoverer, &serverdiscoverer::serverFound,
             this, &MainWindow::onServerFound);
-    ui->slideshouButton->setStyleSheet(
-        "QPushButton { background-color: #4CAF50; color: white; border-radius: 4px; padding: 5px; }"
-        "QPushButton:checked { background-color: #f44336; color: white; }"
-        );
+    // Часы показа: сколько времени идёт презентация
+    m_clockTimer = new QTimer(this);
+    connect(m_clockTimer, &QTimer::timeout, this, &MainWindow::updateClock);
 
     autoStartTimer = new QTimer(this);
     connect(autoStartTimer, &QTimer::timeout, this, [this](){
@@ -134,7 +142,7 @@ MainWindow::MainWindow(QWidget *parent)
         // процесс завершился сам (ошибка) — отжимаем кнопку
         QSignalBlocker blocker(ui->voiceButton);
         ui->voiceButton->setChecked(false);
-        ui->voiceButton->setText("🎤 Голосовое управление");
+        ui->voiceButton->setText("🎤 Голос");
         if (!ui->voiceStatusLabel->text().contains("ошибка"))
             ui->voiceStatusLabel->setText("Голос: выключен");
     });
@@ -255,6 +263,7 @@ void MainWindow::onPairingSuccessful()
 
     ui->currentSlideLabel->setText("Подключено!");
     ui->connectionStatusLabel->setText("Статус: Подключено");
+    ui->settingsButton->setChecked(false);   // прячем панель подключения
 
     QMessageBox::information(this, "Успех",
                              " Подключение установлено!\n\n"
@@ -303,6 +312,10 @@ void MainWindow::on_disconnectButton_clicked()
 
             m_commands = nullptr;
             m_errorMessageCount = 0;
+            m_clockTimer->stop();
+            ui->timerLabel->setText("00:00:00");
+            ui->nextSlideLabel->setText("—");
+            ui->settingsButton->setChecked(true);   // снова показываем панель подключения
         } catch (const std::exception& e) {
             qDebug() << "ОШИБКА ПРИ ОТКЛЮЧЕНИИ:" << e.what();
             QMessageBox::critical(this, "Ошибка",
@@ -450,6 +463,11 @@ void MainWindow::onSlideShowStarted(int slidesCount, int currentSlide)
     m_slideShow->setCurrentSlideIndex(currentSlide);
     m_slideShow->setRunning(true);
     ui->gotoSlideSpinBox->setMaximum(qMax(1, slidesCount));
+    if (!m_clockTimer->isActive()) {
+        m_showClock.start();
+        m_clockTimer->start(1000);
+        updateClock();
+    }
     ui->currentSlideLabel->setText(
         QString("Слайд %1 / %2").arg(currentSlide + 1).arg(slidesCount));
 }
@@ -476,6 +494,7 @@ void MainWindow::onSlideChanged(int currentSlide)
 
     updateSlideDisplay(currentSlide);
     updateNextSlidesList(currentSlide);
+    updateNextSlidePreview(currentSlide);
 }
 
 void MainWindow::onSlidePreviewReceived(int slideIndex, const QByteArray& preview)
@@ -488,6 +507,7 @@ void MainWindow::onSlidePreviewReceived(int slideIndex, const QByteArray& previe
     }
     // Обновляем список следующих слайдов
     updateNextSlidesList(m_slideShow->getCurrentSlideIndex());
+    updateNextSlidePreview(m_slideShow->getCurrentSlideIndex());
 }
 
 void MainWindow::onSlideNotesReceived(int slideIndex, const QString& notes)
@@ -544,7 +564,7 @@ void MainWindow::updateNextSlidesList(int currentSlide)
         if (!previewBytes.isEmpty()) {
             QPixmap pixmap;
             if (pixmap.loadFromData(previewBytes)) {
-                QPixmap scaled = pixmap.scaled(200, 120,
+                QPixmap scaled = pixmap.scaled(160, 90,
                                                Qt::KeepAspectRatio, Qt::SmoothTransformation);
                 item->setIcon(QIcon(scaled));
             }
@@ -553,7 +573,7 @@ void MainWindow::updateNextSlidesList(int currentSlide)
     }
 
     // размер иконок
-    ui->nextSlidesList->setIconSize(QSize(200, 120));
+    ui->nextSlidesList->setIconSize(QSize(160, 90));
 }
 
 void MainWindow::on_pushButton_clicked()
@@ -570,8 +590,7 @@ void MainWindow::on_laser_Button_clicked()
         ui->laser_Button->setText("Отключить");
         laserEnabled =true;
         m_commands->startPointer(0.5f, 0.5f);  // центр слайда
-        ui->laser_Button->setStyleSheet(
-            "QPushButton { background-color: #f44336; color: white; }");
+        setButtonActive(ui->laser_Button, true);
 
     }else{
         ui->laser_Button->setText("Указка");
@@ -581,8 +600,7 @@ void MainWindow::on_laser_Button_clicked()
         m_commands->stopPointer();
 
         // ✅ Возвращаем цвет
-        ui->laser_Button->setStyleSheet(
-            "QPushButton { background-color: #4CAF50; color: white; }");
+        setButtonActive(ui->laser_Button, false);
     }
 
 }
@@ -638,8 +656,7 @@ void MainWindow::resetLaserButtonState()
         laserEnabled = false;
         ui->laser_Button->setText("Указка");
         ui->labelCordinat->clear();
-        ui->laser_Button->setStyleSheet(
-            "QPushButton { background-color: #4CAF50; color: white; }");
+        setButtonActive(ui->laser_Button, false);
     }
 }
 void MainWindow::on_connectButton_3_clicked()
@@ -750,4 +767,53 @@ void MainWindow::executeVoiceCommand(const QString &command)
     }
 
     ui->voiceStatusLabel->setText("✔ Команда: " + description);
+}
+
+
+// ===================== ПУЛЬТ ДОКЛАДЧИКА =====================
+
+// Кнопка «⚙ Подключение» показывает/прячет панель подключения
+void MainWindow::on_settingsButton_toggled(bool checked)
+{
+    ui->connectionPanel->setVisible(checked);
+}
+
+// Часы показа в верхней панели (ЧЧ:ММ:СС)
+void MainWindow::updateClock()
+{
+    const qint64 seconds = m_showClock.elapsed() / 1000;
+    ui->timerLabel->setText(QString("%1:%2:%3")
+                                .arg(seconds / 3600, 2, 10, QChar('0'))
+                                .arg((seconds / 60) % 60, 2, 10, QChar('0'))
+                                .arg(seconds % 60, 2, 10, QChar('0')));
+}
+
+// Крупное превью следующего слайда в правой колонке
+void MainWindow::updateNextSlidePreview(int currentSlide)
+{
+    const int next = currentSlide + 1;
+    const int total = m_slideShow->getSlidesCount();
+    if (total > 0 && next >= total) {
+        ui->nextSlideLabel->setText("Конец презентации");
+        return;
+    }
+    QPixmap pixmap;
+    if (pixmap.loadFromData(m_slideShow->getSlidePreviewBytes(next))) {
+        ui->nextSlideLabel->setPixmap(pixmap.scaled(ui->nextSlideLabel->size(),
+                                                    Qt::KeepAspectRatio,
+                                                    Qt::SmoothTransformation));
+    } else {
+        ui->nextSlideLabel->setText(QString("Слайд %1").arg(next + 1));
+    }
+}
+
+// При изменении размера окна перемасштабируем картинки слайдов
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    if (m_slideShow && m_slideShow->getSlidesCount() > 0) {
+        const int current = m_slideShow->getCurrentSlideIndex();
+        updateSlideDisplay(current);
+        updateNextSlidePreview(current);
+    }
 }
