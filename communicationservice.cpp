@@ -52,10 +52,11 @@ QList<Server*> CommunicationService::getServers() {
 
 // ОСНОВНОЙ МЕТОД ПОДКЛЮЧЕНИЯ
 void CommunicationService::connectServer(Server* aServer) {
-    mServer = aServer;
-
     try {
         disconnectServer();
+        mServer = aServer;
+        mPaired = false;
+        mPendingPin.clear();
 
         // 1. Создаем соединение
         mServerConnection = new TcpServerConnection(mServer);
@@ -131,6 +132,7 @@ void CommunicationService::connectServer(Server* aServer) {
 }
 
 void CommunicationService::disconnectServer() {
+    mPaired = false;
     if (!isServerConnectionAvailable()) {
         return;
     }
@@ -161,7 +163,8 @@ void CommunicationService::pair() {
     }
 
     QString deviceName = PairingProvider::getPairingDeviceName();
-    QString pin = PairingProvider::getPairingPin(mServer);
+    mPendingPin = PairingProvider::getPairingPin(mServer);
+    const QString& pin = mPendingPin;
 
     qDebug() << " Отправляю pairing запрос:";
     qDebug() << "  Устройство:" << deviceName;
@@ -181,16 +184,19 @@ void CommunicationService::handlePinValidation(const QString& pin)
         return;
     }
 
-    QString actualPin = PairingProvider::getPairingPin(mServer);
-    qDebug() << " Отправляю PIN в MainWindow:" << actualPin;
+    qDebug() << " Отправляю PIN в MainWindow:" << mPendingPin;
 
-    emit pairingValidationRequired(actualPin);
-    mCommandsTransmitter->startPresentation();
+    // Пока докладчик не ввёл PIN в LibreOffice, команды не отправляем.
+    emit pairingValidationRequired(mPendingPin);
 }
 
 //  ОБРАБОТКА УСПЕШНОГО PAIRING
 void CommunicationService::handlePairingSuccessful() {
     qDebug() << " Pairing успешен!";
+    mPaired = true;
+    if (mServer && !mPendingPin.isEmpty()) {
+        PairingProvider::savePin(mServer, mPendingPin);
+    }
     emit pairingSuccessful();
     if(mCommandsTransmitter!=nullptr){
         mCommandsTransmitter->startPresentation();
@@ -203,19 +209,20 @@ void CommunicationService::sendConnectionFailedMessage() {
 }
 
 CommandsTransmitter* CommunicationService::getCommandsTransmitter() {
-    return mCommandsTransmitter;
+    // Без подтверждённого сопряжения команды не отправляются.
+    return mPaired ? mCommandsTransmitter : nullptr;
 }
 
 // КОМАНДЫ ДЛЯ КНОПОК
 void CommunicationService::nextSlide() {
-    if (mCommandsTransmitter != nullptr) {
+    if (mPaired && mCommandsTransmitter != nullptr) {
         mCommandsTransmitter->performNextTransition();
         qDebug() << " Отправлена команда: следующий слайд";
     }
 }
 
 void CommunicationService::previousSlide() {
-    if (mCommandsTransmitter != nullptr) {
+    if (mPaired && mCommandsTransmitter != nullptr) {
         mCommandsTransmitter->performPreviousTransition();
         qDebug() << " Отправлена команда: предыдущий слайд";
     }

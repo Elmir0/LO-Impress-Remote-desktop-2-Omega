@@ -49,6 +49,8 @@ private:
     CommandsTransmitter* mCommandsTransmitter;
     slideshow* mSlideShow;
     QList<Server*> mServers;
+    QString mPendingPin;   // PIN текущей попытки сопряжения
+    bool mPaired = false;  // true только после LO_SERVER_SERVER_PAIRED
 
     void pair();
     void sendConnectionFailedMessage();

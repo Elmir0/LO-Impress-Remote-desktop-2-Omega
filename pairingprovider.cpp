@@ -21,7 +21,8 @@ QString PairingProvider::getPairingPin(Server* aServer) {
 
     QString aPin = Protocol::Pin::generate();
     qDebug() << " Сгенерирован новый PIN для"<< aServer->getAddress() << ":" << aPin;
-    savePin(aServer, aPin);
+    // PIN сохраняется в CommunicationService::handlePairingSuccessful(),
+    // т.е. только после того, как LibreOffice подтвердил сопряжение.
 
     return aPin;
 }
