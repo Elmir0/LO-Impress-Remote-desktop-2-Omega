@@ -375,6 +375,35 @@ void MainWindow::on_blankScreenButton_clicked()
 
 }
 
+//  КНОПКА "ПРОДОЛЖИТЬ ПОКАЗ" (убрать пустой экран)
+void MainWindow::on_resumePresentationButton_clicked()
+{
+    qDebug() << "\n=== НАЖАТА КНОПКА 'ПРОДОЛЖИТЬ ПОКАЗ' ===";
+    if (m_commands) {
+        m_commands->resumePresentation();
+    } else {
+        QMessageBox::warning(this, "Ошибка", "Сначала подключитесь к компьютеру!");
+    }
+}
+
+//  КНОПКА "К СЛАЙДУ N" (в поле номер с 1, в протоколе goto_slide — с 0)
+void MainWindow::on_gotoSlideButton_clicked()
+{
+    qDebug() << "\n=== НАЖАТА КНОПКА 'К СЛАЙДУ' ===";
+    if (!m_commands) {
+        QMessageBox::warning(this, "Ошибка", "Сначала подключитесь к компьютеру!");
+        return;
+    }
+    const int slideNumber = ui->gotoSlideSpinBox->value();
+    const int total = m_slideShow ? m_slideShow->getSlidesCount() : 0;
+    if (total > 0 && slideNumber > total) {
+        QMessageBox::warning(this, "К слайду",
+                             QString("В презентации всего %1 слайдов").arg(total));
+        return;
+    }
+    m_commands->setCurrentSlide(slideNumber - 1);
+}
+
 //  ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
 void MainWindow::updateUIState(bool connected)
 {
@@ -393,6 +422,9 @@ void MainWindow::updateUIState(bool connected)
     ui->startPresentationButton->setEnabled(canControl);
     ui->stopPresentationButton->setEnabled(canControl);
     ui->blankScreenButton->setEnabled(canControl);
+    ui->resumePresentationButton->setEnabled(canControl);
+    ui->gotoSlideSpinBox->setEnabled(canControl);
+    ui->gotoSlideButton->setEnabled(canControl);
     ui->laser_Button->setEnabled(canControl);
     if (!connected && laserEnabled) {
         laserEnabled = false;
@@ -417,6 +449,7 @@ void MainWindow::onSlideShowStarted(int slidesCount, int currentSlide)
     m_slideShow->setSlidesCount(slidesCount);
     m_slideShow->setCurrentSlideIndex(currentSlide);
     m_slideShow->setRunning(true);
+    ui->gotoSlideSpinBox->setMaximum(qMax(1, slidesCount));
     ui->currentSlideLabel->setText(
         QString("Слайд %1 / %2").arg(currentSlide + 1).arg(slidesCount));
 }

@@ -56,6 +56,9 @@ private slots:
     void on_slideshouButton_clicked(bool checked);
     void onServerFound(const QString &name, const QString &ip, quint16 port);
 
+    void on_gotoSlideButton_clicked();
+    void on_resumePresentationButton_clicked();
+
     // Голосовое управление
     void onVoiceButtonToggled(bool checked);
     void executeVoiceCommand(const QString &command);
