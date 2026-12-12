@@ -59,7 +59,7 @@ COMMANDS = {
     "вернуть экран": "RESUME",
 }
 
-MIN_CONFIDENCE = 0.80  # порог уверенности (0..1)
+MIN_CONFIDENCE = 0.70  # порог уверенности (0..1)
 COOLDOWN_SEC = 1.5     # пауза после срабатывания, чтобы не было двойных переходов
 
 QT_MODE = False
@@ -137,6 +137,7 @@ def main() -> None:
     parser.add_argument("--keys", action="store_true", help="нажимать стрелки в активном окне")
     parser.add_argument("--list-devices", action="store_true")
     parser.add_argument("--min-conf", type=float, default=MIN_CONFIDENCE)
+    parser.add_argument("--no-denoise", action="store_true", help="выключить шумоподавление")
     args = parser.parse_args()
     QT_MODE = args.qt
 
@@ -181,6 +182,16 @@ def main() -> None:
     recognizer.SetWords(True)
     phrase_to_cmd = {normalize(p): c for p, c in COMMANDS.items()}
 
+    denoiser = None
+    if not args.no_denoise:
+        try:
+            import numpy as np
+            from dpdf_stream import DPDFNetStream
+            denoiser = DPDFNetStream(str(SCRIPT_DIR / "baseline.onnx"))
+            emit("INFO", "шумоподавление включено")
+        except Exception as e:
+            emit("INFO", f"шумоподавление недоступно ({e}), работаю без него")
+
     audio_q: "queue.Queue[bytes]" = queue.Queue()
 
     def callback(indata, frames, time_info, status):
@@ -206,6 +217,10 @@ def main() -> None:
         try:
             while True:
                 data = audio_q.get()
+                if denoiser is not None:
+                    pcm = np.frombuffer(data, dtype=np.int16).astype(np.float32) / 32768.0
+                    clean = denoiser.process(pcm)
+                    data = (np.clip(clean, -1, 1) * 32767).astype(np.int16).tobytes()
                 if not recognizer.AcceptWaveform(data):
                     continue
 
